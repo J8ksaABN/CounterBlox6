@@ -1,0 +1,244 @@
+
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+
+local ESPEnabled = false
+local AimEnabled = false
+local UIOpen = false
+
+--Aim Assist Settings
+local MAX_DISTANCE = 225      -- studs
+local MAX_SCREEN_DIST = 400   -- pixels radius from crosshair
+local SMOOTHNESS = 0.18       -- 0.1 = snappy, 0.3 = slower
+
+
+local function New(class, props)
+	local obj = Instance.new(class)
+	for k,v in pairs(props or {}) do obj[k] = v end
+	return obj
+end
+
+
+local ScreenGui = New("ScreenGui", {
+	Parent = PlayerGui,
+	Name = "CBV5_UI",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true
+})
+
+--// Main Frame
+local Main = New("Frame", {
+	Parent = ScreenGui,
+	Size = UDim2.new(0, 420, 0, 200),
+	AnchorPoint = Vector2.new(0.5,0),
+	Position = UDim2.new(0.5,0,0.12,0),
+	BackgroundColor3 = Color3.fromRGB(97,51,18),
+	Visible = false
+})
+New("UICorner",{Parent = Main, CornerRadius = UDim.new(0,8)})
+
+
+local TopBar = New("Frame", {
+	Parent = Main,
+	Size = UDim2.new(1,0,0,28),
+	BackgroundColor3 = Color3.fromRGB(97,51,18)
+})
+New("UICorner",{Parent = TopBar, CornerRadius = UDim.new(0,8)})
+
+
+New("TextLabel",{
+	Parent = TopBar,
+	Text = "GCounter Blox V5",
+	Font = Enum.Font.GothamBold,
+	TextSize = 16,
+	TextColor3 = Color3.fromRGB(76,40,14),
+	BackgroundTransparency = 1,
+	Size = UDim2.new(0,200,1,0),
+	Position = UDim2.new(0,8,0,0),
+	TextXAlignment = Enum.TextXAlignment.Left
+})
+
+
+local CloseBtn = New("TextButton", {
+	Parent = TopBar,
+	Size = UDim2.new(0,28,0,20),
+	Position = UDim2.new(1,-36,0,4),
+	BackgroundColor3 = Color3.fromRGB(121,63,22),
+	Text = "X",
+	TextColor3 = Color3.fromRGB(230,230,230),
+	Font = Enum.Font.GothamBold,
+	TextSize = 14
+})
+New("UICorner",{Parent = CloseBtn, CornerRadius = UDim.new(0,6)})
+
+
+local Content = New("Frame", {
+	Parent = Main,
+	Size = UDim2.new(1,-20,1,-40),
+	Position = UDim2.new(0,10,0,36),
+	BackgroundTransparency = 1
+})
+
+
+local Left = New("Frame",{Parent=Content,Size=UDim2.new(0.5,-10,1,0),BackgroundTransparency=1})
+local Right = New("Frame",{Parent=Content,Size=UDim2.new(0.5,-10,1,0),Position=UDim2.new(0.5,10,0,0),BackgroundTransparency=1})
+
+
+local function createCheckbox(parent, labelText, posY, callback)
+	local Label = New("TextLabel", {
+		Parent = parent,
+		Size = UDim2.new(1,-40,0,24),
+		Position = UDim2.new(0,8,0,posY),
+		Text = labelText,
+		Font = Enum.Font.Gotham,
+		TextSize = 14,
+		TextColor3 = Color3.fromRGB(210,210,210),
+		BackgroundTransparency = 1,
+		TextXAlignment = Enum.TextXAlignment.Left
+	})
+	local Box = New("TextButton", {
+		Parent = parent,
+		Size = UDim2.new(0,22,0,22),
+		Position = UDim2.new(1,-34,0,posY-2),
+		BackgroundColor3 = Color3.fromRGB(38,38,44),
+		AutoButtonColor = false,
+		Text = ""
+	})
+	New("UICorner",{Parent = Box, CornerRadius = UDim.new(0,4)})
+	local Check = New("TextLabel", {
+		Parent = Box,
+		Size = UDim2.new(1,0,1,0),
+		BackgroundTransparency = 1,
+		Text = "✓",
+		TextColor3 = Color3.fromRGB(200,255,220),
+		Font = Enum.Font.GothamBold,
+		TextSize = 18,
+		Visible = false
+	})
+	Box.MouseButton1Click:Connect(function()
+		Check.Visible = not Check.Visible
+		if callback then callback(Check.Visible) end
+	end)
+	return Check
+end
+
+
+createCheckbox(Left,"Player ESP",6,function(state) ESPEnabled = state end)
+
+
+createCheckbox(Right,"Aim Assist",6,function(state) AimEnabled = state end)
+
+do
+	local dragging, dragStart, startPos
+	TopBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragStart = input.Position
+			startPos = Main.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	TopBar.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement and dragging then
+			local delta = input.Position - dragStart
+			Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset+delta.X,startPos.Y.Scale,startPos.Y.Offset+delta.Y)
+		end
+	end)
+end
+
+local function openUI()
+	if Main.Visible then return end
+	Main.Visible = true
+	UIOpen = true
+	Main.Position = UDim2.new(0.5,0,1.2,0)
+	TweenService:Create(Main,TweenInfo.new(0.45,Enum.EasingStyle.Quint),{Position=UDim2.new(0.5,0,0.12,0)}):Play()
+end
+local function closeUI()
+	if not Main.Visible then return end
+	TweenService:Create(Main,TweenInfo.new(0.38,Enum.EasingStyle.Quint),{Position=UDim2.new(0.5,0,1.2,0)}):Play()
+	task.delay(0.38,function() Main.Visible=false;UIOpen=false end)
+end
+CloseBtn.MouseButton1Click:Connect(closeUI)
+UserInputService.InputBegan:Connect(function(input,processed)
+	if not processed and input.KeyCode == Enum.KeyCode.RightShift then
+		if UIOpen then closeUI() else openUI() end
+	end
+end)
+
+
+local espFolder = Instance.new("Folder")
+espFolder.Name = "CBV5_Highlights"
+espFolder.Parent = Camera
+
+local function refreshESP()
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+			local existing = espFolder:FindFirstChild(p.Name)
+			if ESPEnabled then
+				if not existing then
+					existing = Instance.new("Highlight")
+					existing.Name = p.Name
+					existing.Parent = espFolder
+				end
+				existing.Adornee = p.Character
+				existing.FillTransparency = 1
+				existing.OutlineTransparency = 0
+				existing.OutlineColor = (p.Team == LocalPlayer.Team) and Color3.fromRGB(0,150,255) or Color3.fromRGB(255,0,0)
+				existing.Enabled = true
+			else
+				if existing then existing:Destroy() end
+			end
+		end
+	end
+end
+task.spawn(function() while true do refreshESP(); task.wait(10) end end)
+Players.PlayerAdded:Connect(function() task.delay(1,refreshESP) end)
+Players.PlayerRemoving:Connect(function(plr) local e=espFolder:FindFirstChild(plr.Name); if e then e:Destroy() end end)
+
+local function getClosestEnemyHead()
+	local mousePos = UserInputService:GetMouseLocation()
+	local bestHead, bestDist = nil, math.huge
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Team ~= LocalPlayer.Team and p.Character then
+			local head = p.Character:FindFirstChild("Head")
+			local hum = p.Character:FindFirstChildOfClass("Humanoid")
+			if head and hum and hum.Health>0 then
+				local screenPos,onScreen = Camera:WorldToViewportPoint(head.Position)
+				if onScreen then
+					local dist2D = (Vector2.new(screenPos.X,screenPos.Y)-Vector2.new(mousePos.X,mousePos.Y)).Magnitude
+					local dist3D = (head.Position-Camera.CFrame.Position).Magnitude
+					if dist2D<MAX_SCREEN_DIST and dist3D<MAX_DISTANCE then
+						if dist2D<bestDist then
+							bestDist=dist2D
+							bestHead=head
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestHead
+end
+
+RunService.RenderStepped:Connect(function()
+	if AimEnabled and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+		local target = getClosestEnemyHead()
+		if target then
+			local targetCF = CFrame.lookAt(Camera.CFrame.Position, target.Position)
+			Camera.CFrame = Camera.CFrame:Lerp(targetCF, SMOOTHNESS)
+		end
+	end
+end)

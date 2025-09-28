@@ -59,7 +59,7 @@ New("UICorner",{Parent = TopBar, CornerRadius = UDim.new(0,8)})
 
 New("TextLabel",{
 	Parent = TopBar,
-	Text = "GCounter Blox V5",
+	Text = "GCounter Blox V6 Autumn Edition",
 	Font = Enum.Font.GothamBold,
 	TextSize = 16,
 	TextColor3 = Color3.fromRGB(76,40,14),
@@ -196,7 +196,7 @@ local function refreshESP()
 				existing.Adornee = p.Character
 				existing.FillTransparency = 1
 				existing.OutlineTransparency = 0
-				existing.OutlineColor = (p.Team == LocalPlayer.Team) and Color3.fromRGB(0,150,255) or Color3.fromRGB(255,0,0)
+				existing.OutlineColor = (p.Team == LocalPlayer.Team) and Color3.fromRGB(97,51,18) or Color3.fromRGB(0,255,0)
 				existing.Enabled = true
 			else
 				if existing then existing:Destroy() end
